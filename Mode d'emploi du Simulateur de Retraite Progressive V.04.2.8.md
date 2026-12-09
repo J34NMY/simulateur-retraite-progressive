@@ -636,7 +636,7 @@ Développé par : Jean-Michel DI PACO
 Avec l'assistance technique de : Claude (Anthropic) - Intelligence artificielle conversationnelle
 Version : V.04.2.8
 Dernière mise à jour : Novembre 2025
-Contact : maviclearn@gmail.com
+Contact : simulateurcitoyen@gmail.com
 
 Collaboration avec Claude (Anthropic)
 Ce simulateur a été développé en collaboration avec Claude, l'assistant IA d'Anthropic, pour les aspects :
@@ -1087,5 +1087,5 @@ Prochaine mise à jour prévue : Tests approfondis et documentation des cas limi
 
 Développé par Jean-Michel DI PACO avec l'assistance de Claude (Anthropic)
 
-Contact : maviclearn@gmail.com
+Contact : simulateurcitoyen@gmail.com
 
