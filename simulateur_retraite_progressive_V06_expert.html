@@ -137,10 +137,10 @@
           <h3>Planning de retraite progressive</h3>
           <label for="dateDebut">Date de départ retraite progressive</label>
           <input id="dateDebut" type="date" value="" />
-          <small>Minimum 60 ans + 150 trimestres d'assurance</small>
+          <small>Minimum 60 ans + 150 trimestres d'assurance. Prend effet un 1er jour de mois (une date en cours de mois est reportée au 1er du mois suivant).</small>
           <label for="dateFin">Date de départ retraite définitive</label>
           <input id="dateFin" type="date" value="" />
-          <small>Fin de la période progressive</small>
+          <small>Fin de la période progressive. Prend effet un 1er jour de mois.</small>
           <div style="background: #fffbeb; padding: 10px; border-radius: 6px; margin: 10px 0;">
             <label for="quotiteAvant">Quotité entre relevé et départ progressif</label>
             <select id="quotiteAvant">
@@ -877,7 +877,52 @@
   // Vérifie la cohérence de toutes les données avant calcul
   // 9 règles de validation (dates, trimestres, indices, quotités, enfants)
   // ============================================
+  // Fonction publique d'Etat : la retraite (progressive ou definitive) prend effet un 1er jour de mois
+  // (service-public.gouv.fr, Service des retraites de l'Etat ; art. L. 89 bis CPCMR pour la retraite progressive).
+  // Une date saisie en cours de mois est reportee au 1er du mois suivant (jamais avant la date choisie).
+  function premierDuMoisSuivant(iso){
+    const p = (iso||'').split('-').map(Number);
+    if(p.length !== 3 || p.some(isNaN)) return { iso: iso, ajustee: false };
+    if(p[2] === 1) return { iso: iso, ajustee: false };
+    const y = p[1] === 12 ? p[0] + 1 : p[0];
+    const m = p[1] === 12 ? 1 : p[1] + 1;
+    return { iso: y + '-' + String(m).padStart(2,'0') + '-01', ajustee: true };
+  }
+  function normaliserDateMois(idInput){
+    const el = document.getElementById(idInput);
+    if(!el) return;
+    let note = document.getElementById('note_' + idInput);
+    if(!note){
+      note = document.createElement('small');
+      note.id = 'note_' + idInput;
+      note.style.cssText = 'display:none;color:#b45309;font-weight:600;margin-top:4px;';
+      el.insertAdjacentElement('afterend', note);
+    }
+    const r = premierDuMoisSuivant(el.value);
+    if(r.ajustee){
+      const avant = new Date(el.value).toLocaleDateString('fr-FR');
+      el.value = r.iso;
+      note.textContent = 'Date ajustée : la retraite prend effet le 1er jour d\'un mois (' + avant + ' → ' + new Date(r.iso).toLocaleDateString('fr-FR') + ').';
+      note.style.display = 'block';
+      el.dataset.dateAjustee = r.iso;
+    } else if(el.dataset.dateAjustee !== el.value){
+      note.style.display = 'none';
+    }
+  }
+  function normaliserDatesDepart(){
+    normaliserDateMois('dateDebut');
+    normaliserDateMois('dateFin');
+    normaliserDateMois('def-dateDepart');
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    ['dateDebut','dateFin','def-dateDepart'].forEach(function(id){
+      const el = document.getElementById(id);
+      if(el) el.addEventListener('change', function(){ normaliserDateMois(id); });
+    });
+  });
+
   function validerParametres() {
+    normaliserDatesDepart();
     const erreurs = [];
     const dateReleve = new Date(document.getElementById('dateReleve').value);
     const dateDepart = new Date(document.getElementById('dateDebut').value);
@@ -1004,6 +1049,7 @@
   }
 
   function lireInputs() {
+    normaliserDatesDepart();
     const indice = parseFloat(document.getElementById('indice').value) || 0;
     const valeurPoint = parseFloat(document.getElementById('valeurPoint').value) || 0;
     const tauxSurcotisation = parseFloat(document.getElementById('tauxSurcotisation').value) / 100 || 0.162;
@@ -1620,6 +1666,7 @@
 
   function calculerRetraiteDefinitive() {
     const inputs = lireInputs();
+    normaliserDateMois('def-dateDepart');
     if (!document.getElementById('def-dateDepart').value) {
       document.getElementById('resultat-definitive').innerHTML = '<div class="warn"><h4>⚠️ Données invalides</h4><p>La date de départ en retraite est obligatoire.</p></div>';
       return;
@@ -2873,11 +2920,9 @@
 
     const anneeNaissance = 1964;
     const trSelect = document.getElementById('trimestresRequis');
-    for (const r of trimestresParAnnee) {
-      if (anneeNaissance >= r.min && anneeNaissance <= r.max) {
-        trSelect.innerHTML = '<option value="' + r.trimestres + '" selected>' + r.trimestres + '</option>';
-        break;
-      }
+    const trDefaut = autoRemplirTrimestres(new Date(anneeNaissance, 5, 15), 'gel2026');
+    if (trDefaut) {
+      trSelect.innerHTML = '<option value="' + trDefaut + '" selected>' + trDefaut + '</option>';
     }
 
     document.getElementById('btnCalc').addEventListener('click', calculer);
